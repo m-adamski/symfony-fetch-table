@@ -28,7 +28,7 @@ class PropertyTransformer implements TransformerInterface {
 
                 $columnRow[] = new Column(
                     name: $columnName,
-                    value: $column->render($propertyValue)
+                    value: $column->render($columnName, $propertyValue)
                 );
             }
 

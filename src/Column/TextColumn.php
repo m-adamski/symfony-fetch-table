@@ -9,7 +9,7 @@ class TextColumn extends AbstractColumn {
         // Nothing to validate
     }
 
-    public function render(mixed $value): string {
+    public function render(string $name, mixed $value): string {
         return (string)$value;
     }
 }

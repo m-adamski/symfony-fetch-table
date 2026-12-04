@@ -15,7 +15,7 @@ class CallableColumnTest extends TestCase {
             }
         ]);
 
-        $this->assertEquals("Callable: example", $callableColumn->render("example"));
+        $this->assertEquals("Callable: example", $callableColumn->render("column", "example"));
     }
 
     public function testRenderWithExpandedValue(): void {
@@ -28,6 +28,6 @@ class CallableColumnTest extends TestCase {
             }
         ]);
 
-        $this->assertEquals("Callable: example example", $callableColumn->render(["name" => "example", "surname" => "example"]));
+        $this->assertEquals("Callable: example example", $callableColumn->render("column", ["name" => "example", "surname" => "example"]));
     }
 }

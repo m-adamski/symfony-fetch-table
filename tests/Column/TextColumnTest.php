@@ -12,6 +12,6 @@ class TextColumnTest extends TestCase {
             "label" => "Text",
         ]);
 
-        $this->assertEquals("example", $textColumn->render("example"));
+        $this->assertEquals("example", $textColumn->render("column", "example"));
     }
 }

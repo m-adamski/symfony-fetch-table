@@ -23,7 +23,7 @@ class TwigColumn extends AbstractColumn {
         $resolver->setDefault("type", "html");
     }
 
-    public function render(mixed $value): string {
+    public function render(string $name, mixed $value): string {
         $template = $this->getConfig("[template]");
 
         return $this->twig->render($template, [

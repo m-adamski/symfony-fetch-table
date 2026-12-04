@@ -13,6 +13,6 @@ class DateTimeColumnTest extends TestCase {
             "format" => "Y-m-d H:i:s",
         ]);
 
-        $this->assertEquals("2024-01-01 00:00:00", $dateTimeColumn->render(new \DateTime("2024-01-01 00:00:00")));
+        $this->assertEquals("2024-01-01 00:00:00", $dateTimeColumn->render("column", new \DateTime("2024-01-01 00:00:00")));
     }
 }

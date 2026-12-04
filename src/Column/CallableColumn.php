@@ -10,7 +10,7 @@ class CallableColumn extends AbstractColumn {
         $resolver->define("expanded")->allowedTypes("bool")->default(false);
     }
 
-    public function render(mixed $value): string|int|float {
+    public function render(string $name, mixed $value): string|int|float {
         $function = $this->getConfig("[callable]");
 
         return call_user_func($function, $value);

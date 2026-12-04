@@ -25,7 +25,7 @@ class AbstractColumnTest extends TestCase {
                 $resolver->define("test")->allowedTypes("string")->required();
             }
 
-            public function render(mixed $value): string|int|float {
+            public function render(string $name, mixed $value): string|int|float {
                 return "";
             }
         };

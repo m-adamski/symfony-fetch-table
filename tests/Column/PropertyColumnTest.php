@@ -13,7 +13,7 @@ class PropertyColumnTest extends TestCase {
             "property" => "[property]"
         ]);
 
-        $this->assertEquals("example", $propertyColumn->render(["property" => "example"]));
+        $this->assertEquals("example", $propertyColumn->render("column", ["property" => "example"]));
     }
 
     public function testRenderWithInvalidPropertyPath(): void {
@@ -24,6 +24,6 @@ class PropertyColumnTest extends TestCase {
             "defaultValue" => "default",
         ]);
 
-        $this->assertEquals("default", $propertyColumn->render(["property" => "example"]));
+        $this->assertEquals("default", $propertyColumn->render("column", ["property" => "example"]));
     }
 }

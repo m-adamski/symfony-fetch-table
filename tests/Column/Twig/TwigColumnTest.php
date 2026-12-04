@@ -16,6 +16,6 @@ class TwigColumnTest extends TestCase {
             "template" => "test.html.twig"
         ]);
 
-        $this->assertEquals("Example", $twigColumn->render("example"));
+        $this->assertEquals("Example", $twigColumn->render("column", "example"));
     }
 }

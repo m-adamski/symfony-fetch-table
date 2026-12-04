@@ -9,7 +9,7 @@ class DateTimeColumn extends AbstractColumn {
         $resolver->define("format")->allowedTypes("string")->default("Y-m-d H:i:s");
     }
 
-    public function render(mixed $value): string {
+    public function render(string $name, mixed $value): string {
         $format = $this->getConfig("[format]");
 
         if (!$value instanceof \DateTimeInterface) {

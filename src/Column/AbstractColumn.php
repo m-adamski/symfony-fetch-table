@@ -82,8 +82,9 @@ abstract class AbstractColumn {
     /**
      * Render the column value.
      *
-     * @param mixed $value
+     * @param string $name
+     * @param mixed  $value
      * @return string|int|float
      */
-    abstract public function render(mixed $value): string|int|float;
+    abstract public function render(string $name, mixed $value): string|int|float;
 }
