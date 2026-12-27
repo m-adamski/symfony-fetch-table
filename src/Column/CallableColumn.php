@@ -13,6 +13,6 @@ class CallableColumn extends AbstractColumn {
     public function render(string $name, mixed $value): string|int|float {
         $function = $this->getConfig("[callable]");
 
-        return call_user_func($function, $value);
+        return call_user_func($function, $value) ?? "";
     }
 }

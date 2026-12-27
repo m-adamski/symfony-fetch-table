@@ -25,7 +25,7 @@ class ArrayAdapter extends AbstractAdapter {
                 if (array_any($columns, fn(AbstractColumn $column, string $name) => $name === $filter->getColumnName() && $column->getConfig("[filterable]"))) {
 
                     $result = array_filter($result, function ($item) use ($filter) {
-                        return $item[$filter->getColumnName()] === $filter->getValue();
+                        return $this->isEqual($item[$filter->getColumnName()] ?? null, $filter->getValue());
                     });
 
                 }
@@ -35,7 +35,10 @@ class ArrayAdapter extends AbstractAdapter {
         }
 
         // Searching
-        if (null !== ($searchContent = $query->getSearchQuery())) {
+        // Search is ignored when none of the columns is searchable
+        $isSearchable = array_any($columns, fn(AbstractColumn $column) => true === $column->getConfig("[searchable]"));
+
+        if ($isSearchable && null !== ($searchContent = $query->getSearchQuery())) {
             $result = [];
 
             /** @var AbstractColumn $column */
@@ -94,5 +97,21 @@ class ArrayAdapter extends AbstractAdapter {
         return new Result()
             ->setData($transformer->transform($data, $columns))
             ->setTotalRecords(count($data));
+    }
+
+    /**
+     * Compare the value of the item with the value of the filter.
+     * Filter values are sent by the browser as strings, so scalar values are compared as strings.
+     *
+     * @param mixed $itemValue
+     * @param mixed $filterValue
+     * @return bool
+     */
+    private function isEqual(mixed $itemValue, mixed $filterValue): bool {
+        if (is_scalar($itemValue) && is_scalar($filterValue)) {
+            return (string)$itemValue === (string)$filterValue;
+        }
+
+        return $itemValue === $filterValue;
     }
 }

@@ -3,6 +3,7 @@
 namespace Adamski\Bundle\FetchTableBundleTests;
 
 use Adamski\Bundle\FetchTableBundle\Adapter\AbstractAdapter;
+use Adamski\Bundle\FetchTableBundle\Column\TextColumn;
 use Adamski\Bundle\FetchTableBundle\DependencyInjection\InstanceStorage;
 use Adamski\Bundle\FetchTableBundle\FetchTable;
 use Adamski\Bundle\FetchTableBundle\Model\Filter\Filter;
@@ -273,5 +274,109 @@ class FetchTableTest extends TestCase {
 
         $this->assertInstanceOf(JsonResponse::class, $response);
         $this->assertEquals(200, $response->getStatusCode());
+    }
+
+    public function testHandleRequestKeepsEqualsSignInFilterValue(): void {
+        $query = $this->handleRequestAndReturnQuery(["filter" => ["status=a=b", "invalid"]]);
+
+        $this->assertEquals([new Filter("status", "a=b")], $query->getFilters());
+    }
+
+    public function testHandleRequestIgnoresEmptySearch(): void {
+        $this->assertNull($this->handleRequestAndReturnQuery(["search" => ""])->getSearchQuery());
+        $this->assertSame("0", $this->handleRequestAndReturnQuery(["search" => "0"])->getSearchQuery());
+    }
+
+    public function testFilterValuesStayListWhenNullIsProvided(): void {
+        $this->fetchTable->setConfig([
+            "ajaxURL"    => "#",
+            "components" => [
+                "filter" => [
+                    "filters" => [
+                        ["columnName" => "status", "type" => "select", "values" => [null, "active", "inactive"]],
+                    ],
+                ],
+            ],
+        ]);
+
+        $this->assertSame([null, "active", "inactive"], $this->fetchTable->getConfig("[components][filter][filters][0][values]"));
+    }
+
+    public function testColumnConfigKeepsEmptyLabelAndSkipsMissingClassName(): void {
+        $fetchTable = new FetchTable("#example", new InstanceStorage(), $this->createStub(TransformerInterface::class));
+        $fetchTable->setConfig($this->defaultConfig);
+        $fetchTable->addColumn("actions", TextColumn::class, ["label" => ""]);
+
+        $this->assertSame([
+            "type"       => "text",
+            "label"      => "",
+            "filterable" => false,
+            "searchable" => false,
+            "sortable"   => false,
+        ], $fetchTable->getConfig("[columns][actions]"));
+    }
+
+    public function testElementAttributesAreCompatibleWithJavaScriptLibrary(): void {
+        $this->fetchTable->setConfig([
+            "ajaxURL"  => "#",
+            "elements" => [
+                "table"  => ["table" => ["attributes" => []]],
+                "search" => [
+                    "input" => ["attributes" => ["autofocus" => "", "maxlength" => 10, "title" => null]],
+                ],
+            ],
+        ]);
+
+        // Empty arrays are encoded as JSON lists, which are not accepted in place of objects
+        $this->assertSame([
+            "search" => ["input" => ["attributes" => ["autofocus" => "", "maxlength" => "10"]]],
+        ], $this->fetchTable->getConfig("[elements]"));
+    }
+
+    public function testSizeSelectorContainerAcceptsInnerHTML(): void {
+        $this->fetchTable->setConfig([
+            "ajaxURL"  => "#",
+            "elements" => ["pagination" => ["sizeSelector" => ["container" => ["innerHTML" => "<span>Rows</span>"]]]],
+        ]);
+
+        $this->assertSame("<span>Rows</span>", $this->fetchTable->getConfig("[elements][pagination][sizeSelector][container][innerHTML]"));
+    }
+
+    public function testCustomHeadersAreMergedWithDefaults(): void {
+        $this->fetchTable->setConfig([
+            "ajaxURL"     => "#",
+            "ajaxHeaders" => ["X-CSRF-Token" => "token", "X-Requested-By" => "custom"],
+        ]);
+
+        $this->assertEquals([
+            "Content-Type"     => "application/json",
+            "X-Requested-With" => "XMLHttpRequest",
+            "X-Requested-By"   => "custom",
+            "X-CSRF-Token"     => "token",
+        ], $this->fetchTable->getConfig("[ajaxHeaders]"));
+    }
+
+    public function testHeadersHaveToBeStrings(): void {
+        $this->expectException(InvalidOptionsException::class);
+
+        $this->fetchTable->setConfig(["ajaxURL" => "#", "ajaxHeaders" => ["X-Custom" => 1]]);
+    }
+
+    private function handleRequestAndReturnQuery(array $parameters): Query {
+        $adapterQuery = null;
+        $adapter = $this->createStub(AbstractAdapter::class);
+        $adapter->method("fetchData")->willReturnCallback(function (Query $query) use (&$adapterQuery) {
+            $adapterQuery = $query;
+
+            return new Result()->setData([])->setTotalRecords(0);
+        });
+
+        $this->fetchTable->setAdapter($adapter);
+        $this->fetchTable->handleRequest(new Request($parameters, server: [
+            "HTTP_X_REQUESTED_BY" => "fetch-table",
+            "REQUEST_METHOD"      => "GET",
+        ]));
+
+        return $adapterQuery;
     }
 }
