@@ -9,14 +9,15 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
 class AbstractColumnTest extends TestCase {
     private AbstractColumn $abstractColumn;
     private array $defaultConfig = [
-        "label"      => "Test",
-        "type"       => "text",
-        "className"  => null,
-        "sortable"   => false,
-        "searchable" => false,
-        "filterable" => false,
-        "mapped"     => true,
-        "test"       => "testValue",
+        "label"         => "Test",
+        "type"          => "text",
+        "className"     => null,
+        "cellClassName" => null,
+        "sortable"      => false,
+        "searchable"    => false,
+        "filterable"    => false,
+        "mapped"        => true,
+        "test"          => "testValue",
     ];
 
     public function setUp(): void {

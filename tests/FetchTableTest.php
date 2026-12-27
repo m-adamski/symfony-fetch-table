@@ -316,6 +316,19 @@ class FetchTableTest extends TestCase {
         ], $fetchTable->getConfig("[columns][actions]"));
     }
 
+    public function testColumnConfigContainsClassNamesOfHeaderAndCells(): void {
+        $fetchTable = new FetchTable("#example", new InstanceStorage(), $this->createStub(TransformerInterface::class));
+        $fetchTable->setConfig($this->defaultConfig);
+        $fetchTable->addColumn("price", TextColumn::class, [
+            "label"         => "Price",
+            "className"     => "text-right",
+            "cellClassName" => "text-right tabular-nums",
+        ]);
+
+        $this->assertSame("text-right", $fetchTable->getConfig("[columns][price][className]"));
+        $this->assertSame("text-right tabular-nums", $fetchTable->getConfig("[columns][price][cellClassName]"));
+    }
+
     public function testElementAttributesAreCompatibleWithJavaScriptLibrary(): void {
         $this->fetchTable->setConfig([
             "ajaxURL"  => "#",
