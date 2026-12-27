@@ -147,7 +147,8 @@ All column types inherit the following base options:
 
 - `label` (string, required): Header text for the column.
 - `type` (string, default: "text"): Column type sent to the front-end library.
-- `className` (string, optional): CSS class added to the column cells.
+- `className` (string, optional): CSS classes of the column header (`th`). They replace classes from
+  `elements.table.tableHead.tableCell`.
 - `sortable` (bool, default: false): Enables column sorting.
 - `searchable` (bool, default: false): Includes the column in text search queries.
 - `filterable` (bool, default: false): Enables filtering for this column.
