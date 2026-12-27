@@ -19,6 +19,12 @@ use Symfony\Component\PropertyAccess\PropertyAccess;
 use Symfony\Component\PropertyAccess\PropertyAccessorInterface;
 
 class FetchTable {
+    private const array DEFAULT_HEADERS = [
+        "Content-Type"     => "application/json",
+        "X-Requested-With" => "XMLHttpRequest",
+        "X-Requested-By"   => "fetch-table",
+    ];
+
     private array $config = [];
     private array $columns = [];
     private ?AbstractAdapter $adapter = null;
@@ -48,21 +54,25 @@ class FetchTable {
     public function getConfig(?string $propertyPath = null): mixed {
 
         // Return only options that are supported by the FetchTable JS library
-        $config = array_merge_recursive($this->config, [
-            "columns" => array_map(function (AbstractColumn $column) {
-                return [
-                    "type"       => $column->getConfig("[type]"),
-                    "label"      => $column->getConfig("[label]"),
-                    "className"  => $column->getConfig("[className]"),
-                    "filterable" => $column->getConfig("[filterable]"),
-                    "searchable" => $column->getConfig("[searchable]"),
-                    "sortable"   => $column->getConfig("[sortable]"),
-                ];
-            }, $this->columns),
-        ]);
+        $config = $this->config;
+        $config["elements"] = $this->cleanElements($config["elements"] ?? []);
+        $config["columns"] = array_map(function (AbstractColumn $column) {
+            return array_filter([
+                "type"       => $column->getConfig("[type]"),
+                "label"      => $column->getConfig("[label]"),
+                "className"  => $column->getConfig("[className]"),
+                "filterable" => $column->getConfig("[filterable]"),
+                "searchable" => $column->getConfig("[searchable]"),
+                "sortable"   => $column->getConfig("[sortable]"),
+            ], fn(mixed $value) => null !== $value);
+        }, $this->columns);
 
-        // Remove unnecessary elements from the array
-        $config = $this->cleanArray($config);
+        // Empty arrays are encoded as JSON lists, while the JS library expects objects
+        foreach (["elements", "columns"] as $key) {
+            if ([] === $config[$key]) {
+                unset($config[$key]);
+            }
+        }
 
         if (null !== $propertyPath) {
             $propertyAccessor = $this->getPropertyAccessor();
@@ -91,11 +101,8 @@ class FetchTable {
         // https://symfony.com/doc/current/components/options_resolver.html
         $configResolver->define("ajaxURL")->allowedTypes("string")->required();
         $configResolver->define("ajaxMethod")->allowedValues("GET", "POST")->default("GET");
-        $configResolver->define("ajaxHeaders")->options(function (OptionsResolver $resolver) {
-            $resolver->define("Content-Type")->allowedTypes("string")->default("application/json");
-            $resolver->define("X-Requested-With")->allowedTypes("string")->default("XMLHttpRequest");
-            $resolver->define("X-Requested-By")->allowedTypes("string")->default("fetch-table");
-        });
+        $configResolver->define("ajaxHeaders")->allowedTypes("string[]")->default([])
+            ->normalize(fn(Options $options, array $headers): array => array_merge(self::DEFAULT_HEADERS, $headers));
         $configResolver->define("debug")->allowedTypes("bool")->default(false);
         $configResolver->define("elements")->options(function (OptionsResolver $resolver) {
 
@@ -208,6 +215,7 @@ class FetchTable {
                 $resolver->define("sizeSelector")->options(function (OptionsResolver $resolver) {
                     $resolver->define("container")->options(function (OptionsResolver $resolver) {
                         $resolver->define("className")->allowedTypes("string");
+                        $resolver->define("innerHTML")->allowedTypes("string");
                         $resolver->define("querySelector")->allowedTypes("string");
                         $resolver->define("attributes")->allowedTypes("array");
                     });
@@ -469,8 +477,9 @@ class FetchTable {
                             if (array_key_exists("columnName", $filter) && array_key_exists("value", $filter)) {
                                 $adapterQuery->addFilter(new Filter($filter["columnName"], $filter["value"]));
                             }
-                        } else if (is_string($filter)) {
-                            [$columnName, $value] = explode("=", $filter);
+                        } else if (is_string($filter) && str_contains($filter, "=")) {
+                            // The value may contain the "=" character as well
+                            [$columnName, $value] = explode("=", $filter, 2);
                             $adapterQuery->addFilter(new Filter($columnName, $value));
                         }
                     }
@@ -478,7 +487,8 @@ class FetchTable {
 
                 // Search
                 if ($propertyAccessor->isReadable($requestData, "[search]")) {
-                    $adapterQuery->setSearchQuery($propertyAccessor->getValue($requestData, "[search]"));
+                    $searchQuery = $propertyAccessor->getValue($requestData, "[search]");
+                    $adapterQuery->setSearchQuery("" !== $searchQuery ? $searchQuery : null);
                 }
 
                 // Sort
@@ -514,25 +524,29 @@ class FetchTable {
     }
 
     /**
-     * Remove unnecessary elements from the array.
-     * This method recursively traverses the array and removes any elements that are empty or contain only empty arrays.
-     * It is useful for removing unnecessary elements from the configuration array.
+     * Prepare the configuration of elements for the JS library.
+     * This method recursively removes null values and empty arrays, which are encoded as JSON lists instead of objects.
+     * Numbers are converted to strings, because the JS library accepts only strings as attribute values.
      *
-     * @param array $array
+     * @param array $elements
      * @return array
      */
-    private function cleanArray(array $array): array {
-        foreach ($array as $key => $item) {
+    private function cleanElements(array $elements): array {
+        $result = [];
+
+        foreach ($elements as $key => $item) {
             if (is_array($item)) {
-                $array[$key] = $this->cleanArray($item);
+                $item = $this->cleanElements($item);
+            } else if (is_int($item) || is_float($item)) {
+                $item = (string)$item;
             }
 
-            if ((is_array($array[$key]) && empty($array[$key])) || "" === $array[$key] || null === $array[$key]) {
-                unset($array[$key]);
+            if (null !== $item && [] !== $item) {
+                $result[$key] = $item;
             }
         }
 
-        return $array;
+        return $result;
     }
 
     /**

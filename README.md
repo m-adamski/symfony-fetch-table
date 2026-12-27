@@ -5,8 +5,8 @@ handle server-side pagination, searching, sorting, and filtering for HTML tables
 
 ## Requirements
 
-- PHP 8.2 or higher
-- Symfony 6.4, 7.0 or higher
+- PHP 8.4 or higher
+- Symfony 8.0 or higher
 
 ## Installation
 
@@ -97,6 +97,7 @@ class BookController extends AbstractController {
             ->addColumn('actions', TwigColumn::class, [
                 'label'    => 'Actions',
                 'mapped'   => false,
+                'expanded' => true,
                 'template' => 'book/_actions.html.twig',
             ])
             ->createAdapter(RepositoryAdapter::class, [
@@ -132,7 +133,10 @@ Render the table container and initialize Fetch Table JS using the `fetch_table_
 {{ parent () }}
 <script>
 const tableConfig = {{ fetch_table_config (table)|raw }};
-new FetchTable (tableConfig.selector, tableConfig.config);
+const fetchTable = new FetchTable (tableConfig.selector, tableConfig.config);
+
+// Load the initial data
+fetchTable.refreshData ();
 </script>
 {% endblock %}
 ```
@@ -180,7 +184,7 @@ Retrieves nested entity or array properties using Symfony PropertyAccess syntax 
 
 ### DateTimeColumn
 
-Formats `\DateTimeInterface` objects.
+Formats `\DateTimeInterface` objects. `null` is displayed as an empty cell.
 
 - `format` (string, default: "Y-m-d H:i:s"): Date format string accepted by `date()`.
 
@@ -193,7 +197,7 @@ Formats `\DateTimeInterface` objects.
 
 ### CallableColumn
 
-Transforms column output using a custom PHP callback.
+Transforms column output using a custom PHP callback. `null` returned by the callback is displayed as an empty cell.
 
 - `callable` (callable, required): Callback receiving the column value (or the full entity if `expanded` is true).
 - `expanded` (bool, default: false): Whether to pass the entire entity/row to the callback.
@@ -218,6 +222,7 @@ Renders a Twig template for each row (requires `symfony/twig-bundle`).
 ->addColumn('actions', TwigColumn::class, [
     'label'    => 'Actions',
     'mapped'   => false,
+    'expanded' => true,
     'template' => 'book/_actions.html.twig',
 ])
 ```
@@ -308,6 +313,7 @@ $table = $this->fetchTableFactory->create('#table-id', [
     'ajaxHeaders' => [
         'Content-Type'     => 'application/json',
         'X-Requested-With' => 'XMLHttpRequest',
+        'X-Custom-Header'  => 'value', // Custom headers are merged with the default ones
     ],
     'debug'       => false,
     'components'  => [

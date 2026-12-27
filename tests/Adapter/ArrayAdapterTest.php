@@ -237,4 +237,31 @@ class ArrayAdapterTest extends TestCase {
 
         $this->assertEquals($expectedResult, $fetchResult);
     }
+
+    public function testFetchDataWithFilterComparesNumbersSentAsStrings(): void {
+        $query = new Query()->addFilter(new Filter("age", "31"));
+        $fetchResult = $this->arrayAdapter->fetchData($query, $this->propertyTransformer, $this->columns, []);
+
+        $this->assertSame(1, $fetchResult->getTotalRecords());
+        $this->assertEquals(new Column("name", "Emily Davis"), $fetchResult->getData()[0][0]);
+    }
+
+    public function testFetchDataWithFilterIgnoresRecordsWithoutValue(): void {
+        $this->arrayAdapter->setConfig(["data" => [["name" => "John Doe", "age" => null], ["name" => "Emily Davis", "age" => 0]]]);
+
+        $columns = array_intersect_key($this->columns, ["name" => true, "age" => true]);
+        $query = new Query()->addFilter(new Filter("age", "0"));
+        $fetchResult = $this->arrayAdapter->fetchData($query, $this->propertyTransformer, $columns, []);
+
+        $this->assertSame(1, $fetchResult->getTotalRecords());
+        $this->assertEquals(new Column("name", "Emily Davis"), $fetchResult->getData()[0][0]);
+    }
+
+    public function testFetchDataWithSearchQueryIsIgnoredWithoutSearchableColumns(): void {
+        $columns = ["city" => $this->columns["city"]];
+        $query = new Query()->setSearchQuery("dav");
+        $fetchResult = $this->arrayAdapter->fetchData($query, $this->propertyTransformer, $columns, []);
+
+        $this->assertSame(4, $fetchResult->getTotalRecords());
+    }
 }

@@ -70,7 +70,10 @@ class RepositoryAdapter extends AbstractAdapter {
                 }
             }
 
-            $queryBuilder->andWhere($andX);
+            // An empty condition results in an invalid query
+            if ($andX->count() > 0) {
+                $queryBuilder->andWhere($andX);
+            }
         }
 
         // Searching
@@ -83,8 +86,11 @@ class RepositoryAdapter extends AbstractAdapter {
                 }
             }
 
-            $queryBuilder->andWhere($orX)
-                ->setParameter("searchContent", "%$searchContent%");
+            // Search is ignored when none of the columns is searchable
+            if ($orX->count() > 0) {
+                $queryBuilder->andWhere($orX)
+                    ->setParameter("searchContent", "%$searchContent%");
+            }
         }
 
         // Sorting

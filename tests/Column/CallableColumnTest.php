@@ -30,4 +30,14 @@ class CallableColumnTest extends TestCase {
 
         $this->assertEquals("Callable: example example", $callableColumn->render("column", ["name" => "example", "surname" => "example"]));
     }
+
+    public function testRenderReturnsEmptyStringWhenCallableReturnsNull(): void {
+        $callableColumn = new CallableColumn();
+        $callableColumn->setConfig([
+            "label"    => "Callable",
+            "callable" => fn($value) => $value,
+        ]);
+
+        $this->assertSame("", $callableColumn->render("column", null));
+    }
 }

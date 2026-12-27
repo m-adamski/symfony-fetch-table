@@ -15,4 +15,20 @@ class DateTimeColumnTest extends TestCase {
 
         $this->assertEquals("2024-01-01 00:00:00", $dateTimeColumn->render("column", new \DateTime("2024-01-01 00:00:00")));
     }
+
+    public function testRenderReturnsEmptyStringForNull(): void {
+        $dateTimeColumn = new DateTimeColumn();
+        $dateTimeColumn->setConfig(["label" => "DateTime"]);
+
+        $this->assertSame("", $dateTimeColumn->render("column", null));
+    }
+
+    public function testRenderThrowsExceptionForInvalidValue(): void {
+        $dateTimeColumn = new DateTimeColumn();
+        $dateTimeColumn->setConfig(["label" => "DateTime"]);
+
+        $this->expectException(\InvalidArgumentException::class);
+
+        $dateTimeColumn->render("column", "2024-01-01");
+    }
 }

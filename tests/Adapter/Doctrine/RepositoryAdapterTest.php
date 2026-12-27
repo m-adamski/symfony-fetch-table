@@ -16,6 +16,7 @@ use Doctrine\ORM\Query;
 use Doctrine\ORM\Query\Expr;
 use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\OptionsResolver\Exception\MissingOptionsException;
 
@@ -308,5 +309,40 @@ class RepositoryAdapterTest extends TestCase {
         $query->setSort(new Sort("unknown", Direction::ASC));
 
         $adapter->fetchData($query, $transformer, $columns, []);
+    }
+
+    #[DataProvider("provideQueriesWithoutApplicableColumns")]
+    public function testFetchDataDoesNotAddEmptyConditions(ModelQuery $query): void {
+        $entityManager = $this->createStub(EntityManagerInterface::class);
+        $entityManager->method("getRepository")->willReturn($this->createStub(EntityRepository::class));
+
+        $managerRegistry = $this->createStub(ManagerRegistry::class);
+        $managerRegistry->method("getManagerForClass")->willReturn($entityManager);
+
+        $ormQuery = $this->createStub(Query::class);
+        $ormQuery->method("getResult")->willReturn([]);
+
+        // An empty condition results in an invalid DQL: "SELECT ... WHERE "
+        $queryBuilder = $this->createMock(QueryBuilder::class);
+        $queryBuilder->method("getRootAliases")->willReturn(["u"]);
+        $queryBuilder->method("expr")->willReturn(new Expr());
+        $queryBuilder->method("getQuery")->willReturn($ormQuery);
+        $queryBuilder->expects($this->never())->method("andWhere");
+        $queryBuilder->expects($this->never())->method("setParameter");
+
+        $adapter = new RepositoryAdapter($managerRegistry);
+        $adapter->setConfig([
+            "entity"       => "App\Entity\User",
+            "queryBuilder" => fn() => $queryBuilder,
+        ]);
+
+        $adapter->fetchData($query, $this->createStub(TransformerInterface::class), [
+            "name" => new TextColumn()->setConfig(["label" => "Name"]),
+        ], []);
+    }
+
+    public static function provideQueriesWithoutApplicableColumns(): iterable {
+        yield "search without searchable columns" => [new ModelQuery()->setSearchQuery("john")];
+        yield "filter on a column which is not filterable" => [new ModelQuery()->addFilter(new Filter("name", "john"))];
     }
 }

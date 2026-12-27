@@ -12,6 +12,10 @@ class DateTimeColumn extends AbstractColumn {
     public function render(string $name, mixed $value): string {
         $format = $this->getConfig("[format]");
 
+        if (null === $value) {
+            return "";
+        }
+
         if (!$value instanceof \DateTimeInterface) {
             throw new \InvalidArgumentException("Value must be an instance of DateTimeInterface");
         }
