@@ -348,6 +348,106 @@ $table = $this->fetchTableFactory->create('#table-id', [
 ]);
 ```
 
+## Styling with Tailwind CSS
+
+The library doesn't provide any styles, so CSS classes are set in the `elements` option. The following class contains
+a complete example, which you can copy, adjust and share between tables:
+
+```php
+namespace App\Table;
+
+final class TailwindElements {
+    private const string BUTTON = 'inline-flex items-center rounded-sm px-3 py-2 font-semibold cursor-pointer disabled:cursor-default disabled:opacity-50';
+    private const string DEFAULT_BUTTON = self::BUTTON . ' text-gray-900 hover:bg-gray-100';
+    private const string ACTIVE_BUTTON = self::BUTTON . ' bg-indigo-600 text-white';
+    private const string FIELD = 'rounded-md bg-white px-3 py-1.5 outline-1 -outline-offset-1 outline-gray-300';
+
+    private const string HEADER_CELL = 'px-3 py-3 text-left font-semibold'
+
+        // Only sortable columns have the "aria-sort" attribute
+        . ' aria-[sort]:cursor-pointer aria-[sort]:hover:text-indigo-600 aria-[sort]:after:ml-1'
+        . " aria-[sort=none]:after:content-['↕'] aria-[sort=none]:after:opacity-30"
+        . " aria-[sort=ascending]:after:content-['↑']"
+        . " aria-[sort=descending]:after:content-['↓']"
+
+        // Header focused with the keyboard
+        . ' focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-indigo-600';
+
+    public const array ELEMENTS = [
+        'container'  => [
+            'header' => ['className' => 'flex flex-wrap items-center justify-between gap-4 py-3'],
+            'footer' => ['className' => 'flex flex-wrap items-center justify-between gap-4 border-t border-gray-200 py-3'],
+        ],
+        'table'      => [
+            'table'       => ['className' => 'min-w-full divide-y divide-gray-300 text-sm'],
+            'tableHead'   => ['tableCell' => ['className' => self::HEADER_CELL]],
+            'tableBody'   => [
+                'tableBody' => ['className' => 'divide-y divide-gray-200'],
+                'tableRow'  => ['className' => 'hover:bg-gray-50'],
+                'tableCell' => ['className' => 'px-3 py-3 text-gray-600'],
+            ],
+            'placeholder' => ['className' => 'py-6 text-center text-gray-500', 'innerHTML' => 'No data available'],
+        ],
+        'search'     => [
+            'input' => ['className' => self::FIELD, 'attributes' => ['placeholder' => 'Search..']],
+        ],
+        'filter'     => [
+            'container' => ['className' => 'flex flex-wrap gap-6'],
+            'item'      => [
+                'container' => ['className' => 'flex items-center gap-2'],
+                'label'     => ['className' => 'text-gray-700'],
+                'select'    => ['select' => ['className' => self::FIELD]],
+                'button'    => [
+                    'button' => [
+                        'default' => ['className' => self::DEFAULT_BUTTON],
+                        'active'  => ['className' => self::ACTIVE_BUTTON],
+                    ],
+                ],
+            ],
+        ],
+        'pagination' => [
+            'button'       => [
+                'default'  => ['className' => self::DEFAULT_BUTTON],
+                'active'   => ['className' => self::ACTIVE_BUTTON, 'attributes' => ['aria-current' => 'page']],
+                'previous' => ['innerHTML' => '&lsaquo;', 'attributes' => ['aria-label' => 'Previous page']],
+                'next'     => ['innerHTML' => '&rsaquo;', 'attributes' => ['aria-label' => 'Next page']],
+            ],
+            'sizeSelector' => [
+                'container' => ['className' => 'flex items-center gap-2', 'innerHTML' => '<span>Rows per page</span>'],
+                'select'    => ['className' => self::FIELD],
+            ],
+        ],
+    ];
+}
+```
+
+```php
+$table = $this->fetchTableFactory->create('#books-table', [
+    'ajaxURL'  => $this->generateUrl('app_books'),
+    'elements' => TailwindElements::ELEMENTS,
+    // ...
+]);
+```
+
+The direction of sorting is presented with variants of the `aria-sort` attribute:
+
+| Variant                   | Applies to                            |
+|---------------------------|---------------------------------------|
+| `aria-[sort]:`            | Headers of all sortable columns       |
+| `aria-[sort=none]:`       | Sortable columns not currently sorted |
+| `aria-[sort=ascending]:`  | The column sorted in ascending order  |
+| `aria-[sort=descending]:` | The column sorted in descending order |
+
+Things to remember:
+
+- **Tailwind CSS has to find the classes in PHP files.** If they are not scanned, add the directory in your CSS file with
+  [`@source`](https://tailwindcss.com/docs/detecting-classes-in-source-files). The path is relative to the CSS file,
+  e.g. `@source "../../src/Table";` in `assets/styles/app.css`.
+- **Classes are replaced, not merged.** For example, `cellClassName` of a column replaces all classes from
+  `tableBody.tableCell`, so repeat those you want to keep: `px-3 py-3 text-gray-600 text-right`.
+- **Write complete class names.** Names built dynamically, e.g. `'text-' . $color`, are not detected.
+- Sorting indicators require Fetch Table JS 0.5.0 or higher.
+
 ## License
 
 This bundle is open source software licensed under the MIT License.
