@@ -149,6 +149,8 @@ All column types inherit the following base options:
 - `type` (string, default: "text"): Column type sent to the front-end library.
 - `className` (string, optional): CSS classes of the column header (`th`). They replace classes from
   `elements.table.tableHead.tableCell`.
+- `cellClassName` (string, optional): CSS classes of the column cells (`td`). They replace classes from
+  `elements.table.tableBody.tableCell`. Requires Fetch Table JS 0.6.0 or higher.
 - `sortable` (bool, default: false): Enables column sorting.
 - `searchable` (bool, default: false): Includes the column in text search queries.
 - `filterable` (bool, default: false): Enables filtering for this column.

@@ -58,12 +58,13 @@ class FetchTable {
         $config["elements"] = $this->cleanElements($config["elements"] ?? []);
         $config["columns"] = array_map(function (AbstractColumn $column) {
             return array_filter([
-                "type"       => $column->getConfig("[type]"),
-                "label"      => $column->getConfig("[label]"),
-                "className"  => $column->getConfig("[className]"),
-                "filterable" => $column->getConfig("[filterable]"),
-                "searchable" => $column->getConfig("[searchable]"),
-                "sortable"   => $column->getConfig("[sortable]"),
+                "type"          => $column->getConfig("[type]"),
+                "label"         => $column->getConfig("[label]"),
+                "className"     => $column->getConfig("[className]"),
+                "cellClassName" => $column->getConfig("[cellClassName]"),
+                "filterable"    => $column->getConfig("[filterable]"),
+                "searchable"    => $column->getConfig("[searchable]"),
+                "sortable"      => $column->getConfig("[sortable]"),
             ], fn(mixed $value) => null !== $value);
         }, $this->columns);
 
